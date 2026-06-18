@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculateur de câbles · MyDC</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      background: #f0f2f5;
+      color: #1e293b;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 20px;
+    }
+
+    .card h2 {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      margin-bottom: 14px;
+    }
+
+    /* Fichier */
+    .file-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .file-name {
+      flex: 1;
+      min-width: 200px;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      font-size: 13px;
+      color: #475569;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    input[type="file"] { display: none; }
+
+    /* Paramètres */
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .param-item label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+
+    .param-item input {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1e293b;
+      background: #f8fafc;
+    }
+
+    .param-item input:focus {
+      outline: none;
+      border-color: #4F46E5;
+      background: #fff;
+    }
+
+    .param-hint {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+
+    /* Boutons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary  { background: #4F46E5; color: #fff; }
+    .btn-green    { background: #16a34a; color: #fff; }
+    .btn-outline  { background: #fff; color: #374151; border: 1px solid #d1d5db; }
+    .btn-download { background: #0891b2; color: #fff; }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Journal */
+    #log {
+      font-family: 'Menlo', 'Consolas', monospace;
+      font-size: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 12px;
+      min-height: 60px;
+      max-height: 160px;
+      overflow-y: auto;
+      color: #334155;
+      white-space: pre-wrap;
+      line-height: 1.6;
+    }
+
+    /* Tableau aperçu */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead th {
+      background: #4F46E5;
+      color: #fff;
+      padding: 8px 10px;
+      text-align: left;
+      font-weight: 600;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+    }
+
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:hover { background: #eff6ff; }
+
+    tbody td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      white-space: nowrap;
+      color: #374151;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: #94a3b8;
+      padding: 32px;
+      font-size: 13px;
+    }
+
+    .row-count {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>⚡ Calculateur de câbles · MyDC</h1>
+
+  <!-- FICHIER -->
+  <div class="card">
+    <h2>Fichier Excel MyDC</h2>
+    <div class="file-row">
+      <span class="file-name" id="file-label">Aucun fichier sélectionné</span>
+      <input type="file" id="file-input" accept=".xlsx,.xlsm">
+      <button class="btn btn-outline" onclick="document.getElementById('file-input').click()">
+        📂 Choisir un fichier
+      </button>
+      <a class="btn btn-outline" href="/api/create_template" download>
+        ✨ Télécharger le modèle
+      </a>
+    </div>
+  </div>
+
+  <!-- PARAMÈTRES -->
+  <div class="card">
+    <h2>Paramètres du datacenter</h2>
+    <div class="params-grid">
+      <div class="param-item">
+        <label>Hauteur baie (U)</label>
+        <input type="number" id="total_u" value="47" min="1" max="60">
+        <div class="param-hint">ex : 47U</div>
+      </div>
+      <div class="param-item">
+        <label>Largeur baie (m)</label>
+        <input type="number" id="largeur_baie" value="0.6" step="0.1" min="0.1">
+        <div class="param-hint">ex : 0.6 = 600mm, 0.8 = 800mm</div>
+      </div>
+      <div class="param-item">
+        <label>Baies traversées</label>
+        <input type="number" id="nb_baies" value="2" min="1" max="20">
+        <div class="param-hint">centre-à-centre</div>
+      </div>
+      <div class="param-item">
+        <label>Hauteur de passage (m)</label>
+        <input type="number" id="hauteur_dessus" value="0.30" step="0.05" min="0">
+        <div class="param-hint">mou / goulotte, ex : 0.30</div>
+      </div>
+      <div class="param-item">
+        <label>Câbles disponibles (m)</label>
+        <input type="text" id="cables" value="1,2,3,5,7">
+        <div class="param-hint">séparés par des virgules</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="card">
+    <h2>Actions</h2>
+    <div class="actions-row">
+      <button class="btn btn-primary" id="btn-preview" onclick="loadPreview()" disabled>
+        👁 Aperçu du tableau
+      </button>
+      <button class="btn btn-green" id="btn-calc" onclick="runCalc()" disabled>
+        ▶ Lancer le calcul
+      </button>
+      <button class="btn" id="btn-debug" onclick="runDebug()" disabled style="background:#f59e0b;color:#fff;border:none;">
+        🔍 Diagnostiquer le fichier
+      </button>
+      <button class="btn btn-download hidden" id="btn-download">
+        ⬇ Télécharger le fichier résultat
+      </button>
+    </div>
+
+    <!-- Journal -->
+    <div id="log" style="margin-top:14px;">En attente d'un fichier...</div>
+  </div>
+
+  <!-- DIAGNOSTIC -->
+  <div class="card" id="debug-card" style="display:none;">
+    <h2>🔍 Diagnostic du fichier</h2>
+    <pre id="debug-out" style="background:#1e293b;color:#e2e8f0;padding:16px;border-radius:8px;font-size:12px;overflow:auto;max-height:500px;white-space:pre-wrap;"></pre>
+  </div>
+
+  <!-- APERÇU TABLEAU -->
+  <div class="card" id="preview-card" style="display:none;">
+    <h2>Aperçu · onglet Connexions</h2>
+    <div class="table-wrap">
+      <table id="preview-table">
+        <thead id="preview-head"></thead>
+        <tbody id="preview-body"></tbody>
+      </table>
+    </div>
+    <div class="row-count" id="row-count"></div>
+  </div>
+
+</div>
+
+<script>
+  let selectedFile = null;
+  let resultBlob = null;
+  let resultFilename = 'resultat_corrige.xlsx';
+
+  // ── Sélection fichier ────────────────────────────────────────────────
+  document.getElementById('file-input').addEventListener('change', function () {
+    const f = this.files[0];
+    if (!f) return;
+    selectedFile = f;
+    document.getElementById('file-label').textContent = f.name;
+    document.getElementById('btn-preview').disabled = false;
+    document.getElementById('btn-calc').disabled = false;
+    document.getElementById('btn-debug').disabled = false;
+    document.getElementById('btn-download').classList.add('hidden');
+    document.getElementById('preview-card').style.display = 'none';
+    log('📂 Fichier chargé : ' + f.name);
+  });
+
+  // ── Aperçu ──────────────────────────────────────────────────────────
+  async function loadPreview() {
+    if (!selectedFile) return;
+    const btn = document.getElementById('btn-preview');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Chargement...';
+    log('👁 Chargement de l\'aperçu...');
+
+    const fd = new FormData();
+    fd.append('file', selectedFile);
+
+    try {
+      const res = await fetch('/api/preview', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.error) { log('❌ ' + data.error); return; }
+
+      // En-têtes
+      const head = document.getElementById('preview-head');
+      head.innerHTML = '<tr>' + data.headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>';
+
+      // Lignes
+      const body = document.getElementById('preview-body');
+      if (data.rows.length === 0) {
+        body.innerHTML = `<tr><td colspan="${data.headers.length}" class="empty-msg">Aucune donnée</td></tr>`;
+      } else {
+        body.innerHTML = data.rows.map(row =>
+          '<tr>' + row.map(v => `<td>${esc(v)}</td>`).join('') + '</tr>'
+        ).join('');
+      }
+
+      document.getElementById('preview-card').style.display = '';
+      const shown = Math.min(data.rows.length, 20);
+      document.getElementById('row-count').textContent =
+        `Affichage de ${shown} ligne(s) sur ${data.total} au total`;
+      log(`✅ Aperçu chargé — ${data.total} ligne(s) détectée(s)`);
+
+    } catch (e) {
+      log('❌ Erreur réseau : ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '👁 Aperçu du tableau';
+    }
+  }
+
+  // ── Diagnostic ──────────────────────────────────────────────────────
+  async function runDebug() {
+    if (!selectedFile) return;
+    const btn = document.getElementById('btn-debug');
+    btn.disabled = true;
+    btn.textContent = '⏳ Analyse...';
+    log('🔍 Diagnostic en cours...');
+
+    const fd = new FormData();
+    fd.append('file', selectedFile);
+
+    try {
+      const res = await fetch('/api/debug', { method: 'POST', body: fd });
+      const data = await res.json();
+      document.getElementById('debug-card').style.display = '';
+      document.getElementById('debug-out').textContent = JSON.stringify(data, null, 2);
+      if (data.error) {
+        log('❌ Erreur diagnostic : ' + data.error);
+      } else {
+        const req = data.required_found || {};
+        const missing = Object.entries(req).filter(([k,v]) => !v).map(([k]) => k);
+        if (missing.length) {
+          log('⚠️ Colonnes manquantes : ' + missing.join(', '));
+        } else {
+          log('✅ Toutes les colonnes requises sont détectées.');
+        }
+        log('   Onglets : ' + (data.sheets || []).join(', '));
+        log('   Colonnes trouvées : ' + (data.headers || []).join(' | '));
+      }
+    } catch (e) {
+      log('❌ Erreur réseau : ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔍 Diagnostiquer le fichier';
+    }
+  }
+
+  // ── Calcul ──────────────────────────────────────────────────────────
+  async function runCalc() {
+    if (!selectedFile) return;
+    const btn = document.getElementById('btn-calc');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Calcul en cours...';
+    document.getElementById('btn-download').classList.add('hidden');
+    log('🚀 Lancement du calcul...');
+
+    const fd = new FormData();
+    fd.append('file', selectedFile);
+    fd.append('total_u', document.getElementById('total_u').value);
+    fd.append('largeur_baie', document.getElementById('largeur_baie').value);
+    fd.append('nb_baies', document.getElementById('nb_baies').value);
+    fd.append('hauteur_dessus', document.getElementById('hauteur_dessus').value);
+    fd.append('cables', document.getElementById('cables').value);
+
+    try {
+      const res = await fetch('/api/calculate', { method: 'POST', body: fd });
+
+      if (!res.ok) {
+        const err = await res.json();
+        log('❌ ' + (err.error || 'Erreur serveur'));
+        return;
+      }
+
+      // Récupérer le nom du fichier depuis l'en-tête
+      const disp = res.headers.get('Content-Disposition') || '';
+      const match = disp.match(/filename\*?=(?:UTF-8'')?["']?([^"';\n]+)/i);
+      resultFilename = match ? decodeURIComponent(match[1]) : 'resultat_corrige.xlsx';
+
+      const logsHdr = res.headers.get('X-Logs') || '';
+      const metaHdr = res.headers.get('X-Meta') || '';
+      resultBlob = await res.blob();
+
+      log('✅ Calcul terminé ! Cliquez sur Télécharger pour récupérer le fichier.');
+      if (logsHdr) {
+        decodeURIComponent(logsHdr).split('\n').forEach(l => log('   ' + l));
+      }
+      if (metaHdr) {
+        try {
+          const m = metaHdr.replace(/'/g, '"').replace(/True/g,'true').replace(/False/g,'false');
+          const meta = JSON.parse(decodeURIComponent(metaHdr)
+            .replace(/'/g,'"').replace(/True/g,'true').replace(/False/g,'false'));
+          log('');
+          log('📋 Dans le fichier téléchargé, cherchez :');
+          log(`   • Colonne ${meta.col_source_label} → source_label`);
+          log(`   • Colonne ${meta.col_dest_label}  → dest_label`);
+          log(`   • Colonne ${meta.col_cable}       → Câble recommandé`);
+          log(`   • Colonne ${meta.col_longueur}    → longueur (mis à jour inter-baies)`);
+        } catch(e) {}
+      }
+
+      const dlBtn = document.getElementById('btn-download');
+      dlBtn.classList.remove('hidden');
+      dlBtn.onclick = downloadResult;
+
+    } catch (e) {
+      log('❌ Erreur réseau : ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '▶ Lancer le calcul';
+    }
+  }
+
+  // ── Téléchargement ──────────────────────────────────────────────────
+  function downloadResult() {
+    if (!resultBlob) return;
+    const url = URL.createObjectURL(resultBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = resultFilename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    log('⬇ Téléchargement de : ' + resultFilename);
+  }
+
+  // ── Helpers ─────────────────────────────────────────────────────────
+  function log(msg) {
+    const el = document.getElementById('log');
+    el.textContent += msg + '\n';
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+</script>
+</body>
+</html>
